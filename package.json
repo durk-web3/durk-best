@@ -1,0 +1,1 @@
+{\n  "name": "hexo-blog",\n  "version": "1.0.0",\n  "private": true,\n  "scripts": {\n    "start": "hexo server",\n    "build": "hexo generate"\n  },\n  "dependencies": {\n    "hexo": "^7.0.0",\n    "hexo-cli": "^4.3.0"\n  }\n}

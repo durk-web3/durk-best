@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>扫雷小游戏 - 在线畅玩，挑战你的逻辑思维！</title>
+  <meta name="description" content="在线玩扫雷小游戏，完全免费，无需下载。从初级、中级到高级多种难度可选，锻炼你的逻辑推理和空间想象能力。快速开始，立即挑战！">
+  <meta name="keywords" content="扫雷, 在线游戏, 小游戏, 益智游戏, 逻辑游戏, 休闲游戏, 扫雷免费玩, 扫雷在线玩, 扫雷小游戏, Minesweeper">
+  <style>
+    :root {
+      --cell-size: 35px; /* 增大单元格尺寸 */
+      --font-size: 1.3rem; /* 增大字体尺寸 */
+      --flag-color: #e74c3c;
+      --mine-color: #34495e;
+      --bg-color: #ecf0f1;
+      --board-bg: #bdc3c7;
+      --cell-unrevealed-bg: #95a5a6;
+      --cell-revealed-bg: #7f8c8d;
+      --header-bg: #2c3e50;
+      --header-text-color: #fff;
+      --button-bg: #3498db;
+      --button-hover-bg: #2980b9;
+    }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background-color: var(--bg-color);
+      color: #2c3e50;
+    }
+
+    .container {
+      text-align: center;
+      background: #fff;
+      padding: 30px; /* 增加内边距 */
+      border-radius: 15px; /* 增加圆角 */
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15); /* 增加柔和阴影 */
+      max-width: 95%; /* 限制最大宽度 */
+      width: fit-content; /* 宽度适应内容 */
+    }
+
+    h1 {
+      color: var(--header-bg);
+      margin-bottom: 15px; /* 调整间距 */
+      font-size: 2.5rem; /* 增大标题字号 */
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px; /* 调整间距 */
+      background-color: var(--header-bg);
+      color: var(--header-text-color);
+      padding: 12px 20px; /* 调整内边距 */
+      border-radius: 10px; /* 增加圆角 */
+    }
+
+    .controls span {
+      font-size: 1.7rem; /* 增大字号 */
+      font-weight: bold;
+    }
+
+    .difficulty-select {
+      display: flex;
+      align-items: center;
+    }
+
+    .difficulty-select label {
+      margin-right: 8px;
+      font-size: 1.1rem; /* 调整字号 */
+    }
+
+    .difficulty-select select, .difficulty-select button {
+      padding: 10px; /* 调整内边距 */
+      border-radius: 8px; /* 增加圆角 */
+      border: none;
+      font-size: 1rem;
+      cursor: pointer;
+      background-color: var(--button-bg);
+      color: var(--header-text-color);
+      transition: background-color 0.3s;
+    }
+
+    .difficulty-select button:hover {
+      background-color: var(--button-hover-bg);
+    }
+
+    .board {
+      display: grid;
+      border: 5px solid var(--board-bg);
+      border-radius: 5px;
+      overflow: hidden;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); /* 增加游戏板阴影 */
+    }
+
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      background-color: var(--cell-unrevealed-bg);
+      border: 1px solid var(--board-bg);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+      transition: background-color 0.1s;
+    }
+
+    .cell.revealed {
+      background-color: var(--cell-revealed-bg);
+      border: 1px solid var(--cell-revealed-bg);
+      color: #fff;
+      font-size: var(--font-size);
+    }
+
+    .cell.revealed.mine {
+      background-color: var(--mine-color);
+    }
+
+    .cell.flag::before {
+      content: '🚩';
+    }
+
+    .cell.mine::before {
+      content: '💣';
+    }
+
+    /* Number colors */
+    .cell[data-mines="1"] { color: #3498db; }
+    .cell[data-mines="2"] { color: #2ecc71; }
+    .cell[data-mines="3"] { color: #e74c3c; }
+    .cell[data-mines="4"] { color: #9b59b6; }
+    .cell[data-mines="5"] { color: #f1c40f; }
+    .cell[data-mines="6"] { color: #1abc9c; }
+    .cell[data-mines="7"] { color: #c0392b; }
+    .cell[data-mines="8"] { color: #2c3e50; }
+
+    .status {
+      margin-top: 20px; /* 调整间距 */
+      font-size: 1.8rem; /* 增大字号 */
+      font-weight: bold;
+      color: var(--header-bg);
+    }
+
+    .reset-button {
+      margin-top: 20px;
+      padding: 12px 25px; /* 调整内边距 */
+      font-size: 1.2rem; /* 调整字号 */
+      font-weight: bold;
+      border-radius: 8px;
+      border: none;
+      background-color: var(--button-bg);
+      color: var(--header-text-color);
+      cursor: pointer;
+      transition: background-color 0.3s;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .reset-button:hover {
+      background-color: var(--button-hover-bg);
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 20px;
+      }
+      :root {
+        --cell-size: 30px;
+        --font-size: 1.1rem;
+      }
+    }
+
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>扫雷小游戏</h1>
+  <div class="controls">
+    <span>🚩 <span id="mines-left">10</span></span>
+    <div class="difficulty-select">
+      <label for="difficulty">难度:</label>
+      <select id="difficulty" title="选择游戏难度">
+        <option value="easy">初级 (9x9, 10 雷)</option>
+        <option value="medium">中级 (16x16, 40 雷)</option>
+        <option value="hard">高级 (30x16, 99 雷)</option>
+      </select>
+    </div>
+    <span>⏱️ <span id="timer">0</span></span>
+  </div>
+  <div id="board" class="board"></div>
+  <div id="status" class="status"></div>
+  <button id="reset-button" class="reset-button">重新开始</button>
+</div>
+
+<script>
+  const board = document.getElementById('board');
+  const minesLeftEl = document.getElementById('mines-left');
+  const timerEl = document.getElementById('timer');
+  const statusEl = document.getElementById('status');
+  const resetButton = document.getElementById('reset-button');
+  const difficultySelect = document.getElementById('difficulty');
+
+  let rows, cols, totalMines;
+  let cells = [];
+  let mines = new Set();
+  let flags = new Set();
+  let revealedCells = 0;
+  let gameOver = false;
+  let isFirstClick = true;
+  let timer = 0;
+  let timerInterval;
+
+  const difficulties = {
+    easy: { rows: 9, cols: 9, mines: 10 },
+    medium: { rows: 16, cols: 16, mines: 40 },
+    hard: { rows: 16, cols: 30, mines: 99 }
+  };
+
+  function initGame() {
+    gameOver = false;
+    revealedCells = 0;
+    mines = new Set();
+    flags = new Set();
+    cells = [];
+    isFirstClick = true;
+    timer = 0;
+    statusEl.textContent = '';
+
+    clearInterval(timerInterval);
+    timerEl.textContent = timer;
+
+    const difficulty = difficulties[difficultySelect.value];
+    rows = difficulty.rows;
+    cols = difficulty.cols;
+    totalMines = difficulty.mines;
+    minesLeftEl.textContent = totalMines;
+
+    board.innerHTML = '';
+    board.style.gridTemplateRows = `repeat(${rows}, var(--cell-size))`;
+    board.style.gridTemplateColumns = `repeat(${cols}, var(--cell-size))`;
+
+    for (let i = 0; i < rows * cols; i++) {
+      const cell = document.createElement('div');
+      cell.classList.add('cell');
+      cell.dataset.index = i;
+      cell.addEventListener('click', handleLeftClick);
+      cell.addEventListener('contextmenu', handleRightClick);
+      board.appendChild(cell);
+      cells.push(cell);
+    }
+  }
+
+  function placeMines(firstClickIndex) {
+    let placedMines = 0;
+    const safeSpots = new Set([firstClickIndex, ...getNeighbors(firstClickIndex)]);
+    while (placedMines < totalMines) {
+      const randomIndex = Math.floor(Math.random() * (rows * cols));
+      if (!mines.has(randomIndex) && !safeSpots.has(randomIndex)) {
+        mines.add(randomIndex);
+        placedMines++;
+      }
+    }
+  }
+
+  function handleLeftClick(event) {
+    if (gameOver) return;
+    const cell = event.target;
+    const index = parseInt(cell.dataset.index);
+
+    if (cell.classList.contains('revealed') || cell.classList.contains('flag')) {
+      return;
+    }
+
+    if (isFirstClick) {
+      isFirstClick = false;
+      placeMines(index);
+      timerInterval = setInterval(() => {
+        timer++;
+        timerEl.textContent = timer;
+      }, 1000);
+    }
+
+    if (mines.has(index)) {
+      revealMines();
+      statusEl.textContent = '游戏失败！';
+      gameOver = true;
+      clearInterval(timerInterval);
+      return;
+    }
+
+    revealCell(index);
+    checkWin();
+  }
+
+  function handleRightClick(event) {
+    event.preventDefault();
+    if (gameOver || isFirstClick) return;
+
+    const cell = event.target;
+    const index = parseInt(cell.dataset.index);
+
+    if (cell.classList.contains('revealed')) {
+      return;
+    }
+
+    if (cell.classList.contains('flag')) {
+      cell.classList.remove('flag');
+      flags.delete(index);
+    } else {
+      if (flags.size >= totalMines) return;
+      cell.classList.add('flag');
+      flags.add(index);
+    }
+    minesLeftEl.textContent = totalMines - flags.size;
+  }
+
+  function revealCell(index) {
+    const cell = cells[index];
+    if (cell.classList.contains('revealed')) return;
+
+    cell.classList.add('revealed');
+    revealedCells++;
+
+    const mineCount = getMineCount(index);
+    if (mineCount > 0) {
+      cell.textContent = mineCount;
+      cell.dataset.mines = mineCount;
+    } else {
+      getNeighbors(index).forEach(neighborIndex => {
+        if (!cells[neighborIndex].classList.contains('revealed')) {
+          revealCell(neighborIndex);
+        }
+      });
+    }
+  }
+
+  function getMineCount(index) {
+    let count = 0;
+    getNeighbors(index).forEach(neighborIndex => {
+      if (mines.has(neighborIndex)) {
+        count++;
+      }
+    });
+    return count;
+  }
+
+  function getNeighbors(index) {
+    const neighbors = [];
+    const row = Math.floor(index / cols);
+    const col = index % cols;
+
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        if (i === 0 && j === 0) continue;
+
+        const newRow = row + i;
+        const newCol = col + j;
+
+        if (newRow >= 0 && newRow < rows && newCol >= 0 && newCol < cols) {
+          neighbors.push(newRow * cols + newCol);
+        }
+      }
+    }
+    return neighbors;
+  }
+
+  function revealMines() {
+    mines.forEach(mineIndex => {
+      const mineCell = cells[mineIndex];
+      mineCell.classList.add('revealed', 'mine');
+    });
+  }
+
+  function checkWin() {
+    if (revealedCells === rows * cols - totalMines) {
+      statusEl.textContent = '恭喜你，游戏胜利！';
+      gameOver = true;
+      clearInterval(timerInterval);
+      revealMines();
+    }
+  }
+
+  resetButton.addEventListener('click', initGame);
+  difficultySelect.addEventListener('change', initGame);
+
+  initGame();
+</script>
+</body>
+</html>
